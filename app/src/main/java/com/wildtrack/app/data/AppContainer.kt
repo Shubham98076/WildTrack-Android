@@ -1,5 +1,6 @@
 package com.wildtrack.app.data
 
+import android.content.Context
 import com.wildtrack.app.BuildConfig
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
@@ -10,7 +11,7 @@ import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import java.util.concurrent.TimeUnit
 
 /** Creates the shared network objects once (simple manual dependency injection). */
-class AppContainer {
+class AppContainer(context: Context) {
 
     private val userAgent = "WildTrack-Android/${BuildConfig.VERSION_NAME} (github.com/Shubham98076/WildTrack-Android)"
 
@@ -41,4 +42,7 @@ class AppContainer {
         .create(WildTrackApi::class.java)
 
     val repository = WildTrackRepository(api)
+
+    /** The built-in list of 2,000 animals, for search */
+    val animalIndex = AnimalIndex(context.applicationContext)
 }

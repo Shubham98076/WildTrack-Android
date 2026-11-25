@@ -13,8 +13,8 @@ which gets its data from [GBIF](https://www.gbif.org) and Wikipedia.
 | Encyclopedia: 12 animal groups | ✅ first version |
 | Group: most-recorded animals with photos | ✅ first version |
 | Animal: photos, IUCN status, sound, description, classification, month chart | ✅ first version |
-| Search (English, scientific and Korean names) | planned |
-| Map with sightings near a place (osmdroid + GBIF) | planned |
+| Search: English, scientific and Korean names, works offline | ✅ first version |
+| Map: sightings near a place, radius, groups, coloured pins (osmdroid) | ✅ first version |
 | Favourites and offline use (Room) | planned |
 
 ## Tech
@@ -38,3 +38,5 @@ The free server sleeps when nobody uses it, so the first request can take up to 
 
 Animal records, photos and sounds: GBIF.org and its data publishers (mostly iNaturalist).
 Descriptions: Wikipedia (CC BY-SA). Photos and sounds belong to their authors under their licences.
+
+Font: [Inter](https://rsms.me/inter/) by Rasmus Andersson (SIL Open Font License 1.1), the same font as the website.

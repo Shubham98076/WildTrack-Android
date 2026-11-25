@@ -4,6 +4,7 @@ import android.app.Application
 import coil.ImageLoader
 import coil.ImageLoaderFactory
 import com.wildtrack.app.data.AppContainer
+import org.osmdroid.config.Configuration
 
 /**
  * The app object: it creates the shared objects (API, repository) once, and gives Coil an image
@@ -16,7 +17,10 @@ class WildTrackApp : Application(), ImageLoaderFactory {
 
     override fun onCreate() {
         super.onCreate()
-        container = AppContainer()
+        container = AppContainer(this)
+        // OpenStreetMap asks every app to identify itself when it downloads map tiles
+        Configuration.getInstance().load(this, getSharedPreferences("osmdroid", MODE_PRIVATE))
+        Configuration.getInstance().userAgentValue = "${BuildConfig.APPLICATION_ID}/${BuildConfig.VERSION_NAME}"
     }
 
     override fun newImageLoader(): ImageLoader =

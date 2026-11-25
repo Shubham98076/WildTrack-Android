@@ -36,4 +36,17 @@ class WildTrackRepository(private val api: WildTrackApi) {
     suspend fun extras(key: Long): Extras = cached(extrasCache, key) { api.extras(key) }
 
     suspend fun facts(key: Long): Facts = cached(factsCache, key) { api.facts(key) }
+
+    private val sightingsCache = mutableMapOf<String, SightingsResponse>()
+
+    /** Records near a place; taxa empty = all animals. Sample data (fallback) is not kept. */
+    suspend fun sightings(lat: Double, lng: Double, radiusKm: Int, taxa: List<Int>, limit: Int): SightingsResponse {
+        val key = "$lat,$lng,$radiusKm,${taxa.joinToString(",")},$limit"
+        mutex.withLock { sightingsCache[key] }?.let { return it }
+        val answer = api.sightings(lat, lng, radiusKm, taxa.joinToString(","), limit)
+        if (!answer.fallback) mutex.withLock { sightingsCache[key] = answer }
+        return answer
+    }
+
+    suspend fun geocode(query: String): GeoPlace = api.geocode(query)
 }

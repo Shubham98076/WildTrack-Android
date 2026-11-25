@@ -4,6 +4,8 @@
 
     <!-- The app loads animals, photos and sounds from the WildTrack API and GBIF -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- osmdroid checks the connection before it downloads map tiles -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <application
         android:name=".WildTrackApp"

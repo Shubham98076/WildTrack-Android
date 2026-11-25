@@ -66,6 +66,40 @@ data class Sound(
     val korea: Boolean = false,
 )
 
+/** sightings.php: animal records near a place, newest first */
+@Serializable
+data class SightingsResponse(
+    val count: Int = 0,
+    val total: Long = 0,
+    val results: List<Sighting> = emptyList(),
+    /** true when GBIF could not be reached and the API sent sample records */
+    val fallback: Boolean = false,
+)
+
+@Serializable
+data class Sighting(
+    val key: Long? = null,
+    val speciesKey: Long? = null,
+    val scientificName: String? = null,
+    val commonName: String? = null,
+    val species: String? = null,
+    val taxonGroup: String? = null,
+    val image: String? = null,
+    val imageCredit: String? = null,
+    val lat: Double? = null,
+    val lng: Double? = null,
+    val eventDate: String? = null,
+    val locality: String? = null,
+) {
+    val latin: String get() = species ?: scientificName.orEmpty()
+    val displayName: String get() = commonName?.takeIf { it.isNotBlank() }?.let { Names.clean(it, latin) } ?: latin
+    val group: MapGroup get() = MapGroup.of(taxonGroup)
+}
+
+/** geocode.php: a place in South Korea */
+@Serializable
+data class GeoPlace(val lat: Double, val lng: Double, val displayName: String = "")
+
 /** encyclopedia.php?action=facts: IUCN Red List status */
 @Serializable
 data class Facts(val iucn: Iucn? = null)

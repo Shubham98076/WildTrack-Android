@@ -21,6 +21,18 @@ interface WildTrackApi {
     @GET("species.php")
     suspend fun species(@Query("speciesKey") speciesKey: Long): Species
 
+    @GET("sightings.php")
+    suspend fun sightings(
+        @Query("lat") lat: Double,
+        @Query("lng") lng: Double,
+        @Query("radius") radius: Int,
+        @Query("taxa") taxa: String,
+        @Query("limit") limit: Int,
+    ): SightingsResponse
+
+    @GET("geocode.php")
+    suspend fun geocode(@Query("q") query: String): GeoPlace
+
     @GET("photos.php")
     suspend fun photos(@Query("speciesKey") speciesKey: Long): PhotosResponse
 }

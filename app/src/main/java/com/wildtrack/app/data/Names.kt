@@ -19,13 +19,19 @@ object Names {
         return titleCase(first)
     }
 
+    /** A name from the built-in animal list, cleaned like [display] */
+    fun clean(name: String, latin: String): String {
+        val first = firstOfPair(name.trim())
+        return if (first.equals(latin, ignoreCase = true)) first else titleCase(first)
+    }
+
     fun firstOfPair(name: String): String {
         val m = Regex("^([^/]+)/(\\S+)(.*)$").find(name) ?: return name
         val first = m.groupValues[1].trim()
         return if (first.contains(' ')) first else first + m.groupValues[3]
     }
 
-    private fun titleCase(name: String): String =
+    fun titleCase(name: String): String =
         name.split(' ').joinToString(" ") { word ->
             word.split('-').joinToString("-") { part -> part.replaceFirstChar { it.uppercaseChar() } }
         }

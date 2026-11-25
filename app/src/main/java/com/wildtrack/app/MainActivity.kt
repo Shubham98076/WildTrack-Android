@@ -11,10 +11,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val repository = (application as WildTrackApp).container.repository
+        val container = (application as WildTrackApp).container
         setContent {
             WildTrackTheme {
-                WildTrackNavHost(repository = repository)
+                WildTrackNavHost(repository = container.repository, animalIndex = container.animalIndex)
             }
         }
     }
