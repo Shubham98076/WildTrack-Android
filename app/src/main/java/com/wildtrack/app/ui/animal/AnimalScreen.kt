@@ -30,6 +30,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,6 +58,8 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import coil.compose.AsyncImage
 import com.wildtrack.app.data.Extras
+import com.wildtrack.app.data.Favorites
+import com.wildtrack.app.data.SavedAnimal
 import com.wildtrack.app.data.Names
 import com.wildtrack.app.data.Photo
 import com.wildtrack.app.data.Sound
@@ -83,11 +86,14 @@ fun AnimalScreen(
     speciesKey: Long,
     records: Long?,
     repository: WildTrackRepository,
+    favorites: Favorites,
     onBack: () -> Unit,
     onMap: (speciesKey: Long, name: String) -> Unit,
 ) {
     val vm: AnimalViewModel = viewModel(key = "animal-$speciesKey", factory = viewModelFactory { initializer { AnimalViewModel(speciesKey, repository) } })
     val sp = (vm.species as? Load.Ready)?.data
+    val saved by favorites.items.collectAsState()
+    val isSaved = saved.any { it.key == speciesKey }
 
     Scaffold(
         containerColor = Color.Transparent,
@@ -98,7 +104,13 @@ fun AnimalScreen(
             Load.Loading -> LoadingView(modifier)
             is Load.Error -> ErrorView(state.message, onRetry = vm::load, modifier = modifier)
             is Load.Ready -> AnimalContent(state.data, vm.photos, vm.extras, vm.facts?.iucn?.code, records, modifier,
-                onMap = { onMap(speciesKey, Names.display(state.data)) })
+                onMap = { onMap(speciesKey, Names.display(state.data)) },
+                isSaved = isSaved,
+                onSave = {
+                    val s = state.data
+                    favorites.toggle(SavedAnimal(speciesKey, Names.display(s), s.species ?: s.scientificName.orEmpty(),
+                        vm.photos.firstOrNull()?.url ?: s.imageUrl, records))
+                })
         }
     }
 }
@@ -107,6 +119,8 @@ fun AnimalScreen(
 private fun AnimalContent(
     sp: Species, photos: List<Photo>, extras: Extras?, iucn: String?, records: Long?, modifier: Modifier,
     onMap: () -> Unit,
+    isSaved: Boolean,
+    onSave: () -> Unit,
 ) {
     val uri = LocalUriHandler.current
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
@@ -128,7 +142,10 @@ private fun AnimalContent(
                 records?.let { Badge("📍 ${it.grouped()} records in South Korea", Green100, Green900) }
             }
 
-            extras?.sound?.let { ListenButton(it) }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
+                SaveButton(isSaved, onSave)
+                extras?.sound?.let { ListenButton(it) }
+            }
 
             sp.summary?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = TextColor, lineHeight = 24.sp) }
 
@@ -167,6 +184,22 @@ private fun PillButton(text: String, filled: Boolean, onClick: () -> Unit) {
             .clickable(onClick = onClick)
             .padding(horizontal = 20.dp, vertical = 11.dp),
         color = if (filled) Color.White else Green,
+        fontWeight = FontWeight.SemiBold,
+        style = MaterialTheme.typography.labelLarge,
+    )
+}
+
+/** ♡ Save / ♥ Saved: keeps the animal in the Saved tab (and its page for offline use) */
+@Composable
+private fun SaveButton(saved: Boolean, onClick: () -> Unit) {
+    Text(
+        if (saved) "♥  Saved" else "♡  Save",
+        modifier = Modifier.clip(RoundedCornerShape(50))
+            .background(if (saved) Color(0xFFFDE2E2) else Color.White)
+            .border(1.dp, if (saved) Color(0xFFE03131) else Green, RoundedCornerShape(50))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 18.dp, vertical = 8.dp),
+        color = if (saved) Color(0xFFC92A2A) else Green,
         fontWeight = FontWeight.SemiBold,
         style = MaterialTheme.typography.labelLarge,
     )

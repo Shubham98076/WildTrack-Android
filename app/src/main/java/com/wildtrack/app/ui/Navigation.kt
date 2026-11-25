@@ -26,6 +26,14 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.wildtrack.app.data.AnimalIndex
+import com.wildtrack.app.data.Favorites
+import com.wildtrack.app.ui.saved.SavedScreen
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.collectAsState
+import com.wildtrack.app.ui.theme.AmberBg
 import com.wildtrack.app.data.WildTrackRepository
 import com.wildtrack.app.ui.animal.AnimalScreen
 import com.wildtrack.app.ui.group.GroupScreen
@@ -38,15 +46,25 @@ import com.wildtrack.app.ui.map.SpeciesFilter
  * pages); from either one you can open an animal.
  */
 @Composable
-fun WildTrackNavHost(repository: WildTrackRepository, animalIndex: AnimalIndex) {
+fun WildTrackNavHost(repository: WildTrackRepository, animalIndex: AnimalIndex, favorites: Favorites) {
     val nav = rememberNavController()
     val current by nav.currentBackStackEntryAsState()
     val route = current?.destination?.route
-    val tabs = listOf(Triple("groups", "📖", "Encyclopedia"), Triple("map", "🗺️", "Map"))
+    val tabs = listOf(Triple("groups", "📖", "Encyclopedia"), Triple("map", "🗺️", "Map"), Triple("saved", "♥", "Saved"))
+    val offline by repository.offline.collectAsState()
 
     Scaffold(
         bottomBar = {
-            if (route == "groups" || route == "map") {
+          Column {
+            // No internet: the screens show the copies saved on the phone
+            if (offline) {
+                Text(
+                    "⚠ Offline: showing saved data. Check your internet connection.",
+                    style = MaterialTheme.typography.labelMedium, color = Color(0xFF92400E),
+                    modifier = Modifier.fillMaxWidth().background(AmberBg).padding(horizontal = 14.dp, vertical = 6.dp),
+                )
+            }
+            if (tabs.any { it.first == route }) {
                 NavigationBar(containerColor = Color.White, tonalElevation = 0.dp) {
                     tabs.forEach { (r, icon, label) ->
                         NavigationBarItem(
@@ -69,6 +87,7 @@ fun WildTrackNavHost(repository: WildTrackRepository, animalIndex: AnimalIndex) 
                     }
                 }
             }
+          }
         },
         containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0),
@@ -80,6 +99,9 @@ fun WildTrackNavHost(repository: WildTrackRepository, animalIndex: AnimalIndex) 
                     onGroup = { nav.navigate("group/${it.key}") },
                     onAnimal = { key, records -> nav.navigate("animal/$key?records=$records") },
                 )
+            }
+            composable("saved") {
+                SavedScreen(favorites = favorites, onAnimal = { key, records -> nav.navigate("animal/$key" + (records?.let { "?records=$it" } ?: "")) })
             }
             composable("map") {
                 MapScreen(repository = repository, onAnimal = { key -> nav.navigate("animal/$key") })
@@ -103,6 +125,7 @@ fun WildTrackNavHost(repository: WildTrackRepository, animalIndex: AnimalIndex) 
                     speciesKey = entry.arguments?.getLong("key") ?: 0L,
                     records = entry.arguments?.getLong("records")?.takeIf { it >= 0 },
                     repository = repository,
+                    favorites = favorites,
                     onBack = { nav.popBackStack() },
                     onMap = { key, name -> nav.navigate("speciesmap/$key?name=${android.net.Uri.encode(name)}") },
                 )

@@ -14,7 +14,7 @@ class MainActivity : ComponentActivity() {
         val container = (application as WildTrackApp).container
         setContent {
             WildTrackTheme {
-                WildTrackNavHost(repository = container.repository, animalIndex = container.animalIndex)
+                WildTrackNavHost(repository = container.repository, animalIndex = container.animalIndex, favorites = container.favorites)
             }
         }
     }

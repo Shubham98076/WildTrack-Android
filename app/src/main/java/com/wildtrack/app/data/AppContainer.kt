@@ -41,7 +41,12 @@ class AppContainer(context: Context) {
         .build()
         .create(WildTrackApi::class.java)
 
-    val repository = WildTrackRepository(api)
+    private val store = LocalStore(context.applicationContext)
+
+    val repository = WildTrackRepository(api, store)
+
+    /** The animals saved with ♥ */
+    val favorites = Favorites(store)
 
     /** The built-in list of 2,000 animals, for search */
     val animalIndex = AnimalIndex(context.applicationContext)

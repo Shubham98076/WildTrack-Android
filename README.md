@@ -16,7 +16,7 @@ which gets its data from [GBIF](https://www.gbif.org) and Wikipedia.
 | Search: English, scientific and Korean names, works offline | ✅ first version |
 | Map: sightings near a place, radius, groups, coloured pins (osmdroid) | ✅ first version |
 | "See on the map" for one animal, "Near me" location | ✅ first version |
-| Favourites and offline use (Room) | planned |
+| Saved animals (♥) and offline copies of everything seen | ✅ first version |
 
 ## Tech
 
