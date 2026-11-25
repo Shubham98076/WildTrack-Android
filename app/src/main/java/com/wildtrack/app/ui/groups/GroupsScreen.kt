@@ -62,6 +62,7 @@ fun GroupsScreen(
     animalIndex: AnimalIndex,
     onGroup: (AnimalGroup) -> Unit,
     onAnimal: (speciesKey: Long, records: Long) -> Unit,
+    onAbout: () -> Unit = {},
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var results by remember { mutableStateOf<List<IndexAnimal>>(emptyList()) }
@@ -74,7 +75,7 @@ fun GroupsScreen(
 
     Scaffold(
         containerColor = Color.Transparent,
-        topBar = { WildTrackTopBar(title = "Encyclopedia") },
+        topBar = { WildTrackTopBar(title = "Encyclopedia", onInfo = onAbout) },
     ) { padding ->
         LazyColumn(
             contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = padding.calculateTopPadding() + 14.dp, bottom = padding.calculateBottomPadding() + 16.dp),

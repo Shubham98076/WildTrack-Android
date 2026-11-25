@@ -64,7 +64,7 @@ fun PawIcon(size: Dp = 26.dp, color: Color = Green600) {
  * the page title on the other screens.
  */
 @Composable
-fun WildTrackTopBar(title: String? = null, onBack: (() -> Unit)? = null) {
+fun WildTrackTopBar(title: String? = null, onBack: (() -> Unit)? = null, onInfo: (() -> Unit)? = null) {
     Surface(color = Color.White.copy(alpha = 0.92f), shadowElevation = 1.dp) {
         Column {
             Row(
@@ -96,7 +96,16 @@ fun WildTrackTopBar(title: String? = null, onBack: (() -> Unit)? = null) {
                         color = if (onBack != null) Green900 else Muted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
                     )
+                }
+                if (onInfo != null) {
+                    Spacer(Modifier.weight(1f))
+                    // "About" (the website's ⓘ About link)
+                    Box(
+                        Modifier.size(36.dp).clip(CircleShape).background(com.wildtrack.app.ui.theme.Tint).clickable(onClick = onInfo),
+                        contentAlignment = Alignment.Center,
+                    ) { Text("i", fontWeight = FontWeight.Bold, color = Green, fontSize = 17.sp) }
                 }
             }
             Box(Modifier.fillMaxWidth().height(1.dp).background(Line))

@@ -28,6 +28,7 @@ import androidx.navigation.navArgument
 import com.wildtrack.app.data.AnimalIndex
 import com.wildtrack.app.data.Favorites
 import com.wildtrack.app.ui.saved.SavedScreen
+import com.wildtrack.app.ui.about.AboutScreen
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -98,13 +99,16 @@ fun WildTrackNavHost(repository: WildTrackRepository, animalIndex: AnimalIndex, 
                     animalIndex = animalIndex,
                     onGroup = { nav.navigate("group/${it.key}") },
                     onAnimal = { key, records -> nav.navigate("animal/$key?records=$records") },
+                    onAbout = { nav.navigate("about") },
                 )
             }
+            composable("about") { AboutScreen(onBack = { nav.popBackStack() }) }
             composable("saved") {
-                SavedScreen(favorites = favorites, onAnimal = { key, records -> nav.navigate("animal/$key" + (records?.let { "?records=$it" } ?: "")) })
+                SavedScreen(favorites = favorites, onAnimal = { key, records -> nav.navigate("animal/$key" + (records?.let { "?records=$it" } ?: "")) },
+                    onAbout = { nav.navigate("about") })
             }
             composable("map") {
-                MapScreen(repository = repository, onAnimal = { key -> nav.navigate("animal/$key") })
+                MapScreen(repository = repository, onAnimal = { key -> nav.navigate("animal/$key") }, onAbout = { nav.navigate("about") })
             }
             composable("group/{key}", arguments = listOf(navArgument("key") { type = NavType.StringType })) { entry ->
                 GroupScreen(

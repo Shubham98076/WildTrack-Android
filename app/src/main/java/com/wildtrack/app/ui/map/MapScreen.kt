@@ -109,6 +109,7 @@ fun MapScreen(
     onAnimal: (speciesKey: Long) -> Unit,
     species: SpeciesFilter? = null,
     onBack: (() -> Unit)? = null,
+    onAbout: (() -> Unit)? = null,
 ) {
     val vm: MapViewModel = viewModel(
         key = species?.let { "map-${it.key}" } ?: "map",
@@ -133,7 +134,7 @@ fun MapScreen(
 
     Scaffold(
         containerColor = Color.Transparent,
-        topBar = { WildTrackTopBar(title = if (onBack != null) vm.species?.name ?: "Map" else "Map", onBack = onBack) },
+        topBar = { WildTrackTopBar(title = if (onBack != null) vm.species?.name ?: "Map" else "Map", onBack = onBack, onInfo = onAbout) },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize().padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Spacer(Modifier.size(0.dp))

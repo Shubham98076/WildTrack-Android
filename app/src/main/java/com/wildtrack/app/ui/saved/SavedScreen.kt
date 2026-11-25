@@ -46,10 +46,10 @@ import com.wildtrack.app.ui.theme.Tint
 
 /** The animals saved with ♥, newest first. They open even without internet (saved copies). */
 @Composable
-fun SavedScreen(favorites: Favorites, onAnimal: (key: Long, records: Long?) -> Unit) {
+fun SavedScreen(favorites: Favorites, onAnimal: (key: Long, records: Long?) -> Unit, onAbout: () -> Unit = {}) {
     val items by favorites.items.collectAsState()
 
-    Scaffold(containerColor = Color.Transparent, topBar = { WildTrackTopBar(title = "Saved") }) { padding ->
+    Scaffold(containerColor = Color.Transparent, topBar = { WildTrackTopBar(title = "Saved", onInfo = onAbout) }) { padding ->
         if (items.isEmpty()) {
             Column(
                 Modifier.padding(padding).fillMaxSize().padding(32.dp),
