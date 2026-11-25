@@ -79,7 +79,13 @@ import com.wildtrack.app.ui.theme.Tint
 
 /** One animal, laid out like the animal window on the website */
 @Composable
-fun AnimalScreen(speciesKey: Long, records: Long?, repository: WildTrackRepository, onBack: () -> Unit) {
+fun AnimalScreen(
+    speciesKey: Long,
+    records: Long?,
+    repository: WildTrackRepository,
+    onBack: () -> Unit,
+    onMap: (speciesKey: Long, name: String) -> Unit,
+) {
     val vm: AnimalViewModel = viewModel(key = "animal-$speciesKey", factory = viewModelFactory { initializer { AnimalViewModel(speciesKey, repository) } })
     val sp = (vm.species as? Load.Ready)?.data
 
@@ -91,13 +97,17 @@ fun AnimalScreen(speciesKey: Long, records: Long?, repository: WildTrackReposito
         when (val state = vm.species) {
             Load.Loading -> LoadingView(modifier)
             is Load.Error -> ErrorView(state.message, onRetry = vm::load, modifier = modifier)
-            is Load.Ready -> AnimalContent(state.data, vm.photos, vm.extras, vm.facts?.iucn?.code, records, modifier)
+            is Load.Ready -> AnimalContent(state.data, vm.photos, vm.extras, vm.facts?.iucn?.code, records, modifier,
+                onMap = { onMap(speciesKey, Names.display(state.data)) })
         }
     }
 }
 
 @Composable
-private fun AnimalContent(sp: Species, photos: List<Photo>, extras: Extras?, iucn: String?, records: Long?, modifier: Modifier) {
+private fun AnimalContent(
+    sp: Species, photos: List<Photo>, extras: Extras?, iucn: String?, records: Long?, modifier: Modifier,
+    onMap: () -> Unit,
+) {
     val uri = LocalUriHandler.current
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         PhotoPager(sp, photos)
@@ -138,6 +148,7 @@ private fun AnimalContent(sp: Species, photos: List<Photo>, extras: Extras?, iuc
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 sp.wikiUrl?.let { PillButton("Ⓦ  Read more on Wikipedia", filled = true) { uri.openUri(it) } }
                 sp.gbifUrl?.let { PillButton("↗  Explore on GBIF", filled = false) { uri.openUri(it) } }
+                PillButton("🗺  See ${Names.display(sp)} on the map", filled = false, onClick = onMap)
             }
             Text("Data: GBIF.org, Wikipedia. Photos and sounds belong to their authors.",
                 style = MaterialTheme.typography.labelSmall, color = Muted)

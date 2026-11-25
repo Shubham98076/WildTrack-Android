@@ -15,6 +15,7 @@ which gets its data from [GBIF](https://www.gbif.org) and Wikipedia.
 | Animal: photos, IUCN status, sound, description, classification, month chart | ✅ first version |
 | Search: English, scientific and Korean names, works offline | ✅ first version |
 | Map: sightings near a place, radius, groups, coloured pins (osmdroid) | ✅ first version |
+| "See on the map" for one animal, "Near me" location | ✅ first version |
 | Favourites and offline use (Room) | planned |
 
 ## Tech

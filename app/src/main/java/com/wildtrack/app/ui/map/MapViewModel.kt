@@ -16,14 +16,22 @@ import com.wildtrack.app.ui.common.friendly
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-/** The map's search: place, radius and groups → sightings. Every change starts a new search. */
-class MapViewModel(private val repository: WildTrackRepository) : ViewModel() {
+/** One animal shown on the map ("See … on the map" from the animal page) */
+data class SpeciesFilter(val key: Long, val name: String)
+
+/**
+ * The map's search: place, radius and groups → sightings. Every change starts a new search.
+ * With a [species] filter the map shows that animal in all of South Korea instead.
+ */
+class MapViewModel(private val repository: WildTrackRepository, species: SpeciesFilter? = null) : ViewModel() {
 
     var place by mutableStateOf(QuickPlaces.all.first())   // Ulsan, as on the website
         private set
     var radiusKm by mutableStateOf(10)
         private set
     var groups by mutableStateOf(MapGroup.entries.toSet())
+        private set
+    var species by mutableStateOf(species)
         private set
     var result by mutableStateOf<Load<SightingsResponse>>(Load.Loading)
         private set
@@ -33,19 +41,30 @@ class MapViewModel(private val repository: WildTrackRepository) : ViewModel() {
     var findingPlace by mutableStateOf(false)
         private set
 
-    val limit = 75
+    val limit get() = if (species != null) 300 else 75
     private var job: Job? = null
 
     init { search() }
 
-    fun choosePlace(p: Place) { place = p; search() }
-    fun chooseRadius(km: Int) { radiusKm = km; search() }
+    fun choosePlace(p: Place) { place = p; species = null; search() }
+    fun chooseRadius(km: Int) { radiusKm = km; species = null; search() }
+    fun clearSpecies() { species = null; search() }
 
     fun toggleGroup(g: MapGroup) {
         val next = if (g in groups) groups - g else groups + g
         if (next.isEmpty()) return            // at least one group stays on
         groups = next
         search()
+    }
+
+    /** "Near me": the phone's position (or a message when it is unknown) */
+    fun useMyLocation(lat: Double?, lng: Double?) {
+        if (lat == null || lng == null) {
+            placeError = "Your location is not known yet. Turn on location and try again."
+            return
+        }
+        placeError = if (lat !in 33.0..38.7 || lng !in 124.5..131.0) "You seem to be outside South Korea: animals near you may be few." else null
+        choosePlace(Place("Near me", lat, lng))
     }
 
     /** Find a typed place with the website's geocoder (South Korea only), then search there */
@@ -71,11 +90,16 @@ class MapViewModel(private val repository: WildTrackRepository) : ViewModel() {
         job?.cancel()
         selected = null
         result = Load.Loading
-        // All six groups = all animals (empty taxa), as on the website
-        val taxa = if (groups.size == MapGroup.entries.size) emptyList() else groups.flatMap { it.taxa }
+        val sp = species
+        // One animal: its key, in all of South Korea. Else all six groups = all animals (empty taxa).
+        val taxa: List<Long> = when {
+            sp != null -> listOf(sp.key)
+            groups.size == MapGroup.entries.size -> emptyList()
+            else -> groups.flatMap { it.taxa }.map { it.toLong() }
+        }
         job = viewModelScope.launch {
             result = try {
-                Load.Ready(repository.sightings(place.lat, place.lng, radiusKm, taxa, limit))
+                Load.Ready(repository.sightings(place.lat, place.lng, radiusKm, taxa, limit, allKorea = sp != null))
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {

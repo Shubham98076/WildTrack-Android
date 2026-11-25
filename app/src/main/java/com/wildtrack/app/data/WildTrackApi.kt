@@ -28,6 +28,8 @@ interface WildTrackApi {
         @Query("radius") radius: Int,
         @Query("taxa") taxa: String,
         @Query("limit") limit: Int,
+        /** 1 = the animal in all of South Korea, whatever the place and radius (needs taxa) */
+        @Query("korea") korea: Int? = null,
     ): SightingsResponse
 
     @GET("geocode.php")

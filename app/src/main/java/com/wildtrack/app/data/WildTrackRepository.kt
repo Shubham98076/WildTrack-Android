@@ -40,10 +40,10 @@ class WildTrackRepository(private val api: WildTrackApi) {
     private val sightingsCache = mutableMapOf<String, SightingsResponse>()
 
     /** Records near a place; taxa empty = all animals. Sample data (fallback) is not kept. */
-    suspend fun sightings(lat: Double, lng: Double, radiusKm: Int, taxa: List<Int>, limit: Int): SightingsResponse {
-        val key = "$lat,$lng,$radiusKm,${taxa.joinToString(",")},$limit"
+    suspend fun sightings(lat: Double, lng: Double, radiusKm: Int, taxa: List<Long>, limit: Int, allKorea: Boolean = false): SightingsResponse {
+        val key = if (allKorea) "KR,${taxa.joinToString(",")},$limit" else "$lat,$lng,$radiusKm,${taxa.joinToString(",")},$limit"
         mutex.withLock { sightingsCache[key] }?.let { return it }
-        val answer = api.sightings(lat, lng, radiusKm, taxa.joinToString(","), limit)
+        val answer = api.sightings(lat, lng, radiusKm, taxa.joinToString(","), limit, if (allKorea) 1 else null)
         if (!answer.fallback) mutex.withLock { sightingsCache[key] = answer }
         return answer
     }

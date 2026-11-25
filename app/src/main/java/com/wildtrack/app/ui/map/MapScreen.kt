@@ -1,6 +1,17 @@
 package com.wildtrack.app.ui.map
 
+import android.Manifest
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.pm.PackageManager
 import android.graphics.drawable.GradientDrawable
+import android.location.Location
+import android.location.LocationManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -80,6 +91,7 @@ import com.wildtrack.app.ui.theme.Muted
 import com.wildtrack.app.ui.theme.TextColor
 import com.wildtrack.app.ui.theme.Tint
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
+import org.osmdroid.util.BoundingBox
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.MapView
@@ -92,14 +104,36 @@ import kotlin.math.ln
  * as coloured pins and in a list, laid out like the website's Map page.
  */
 @Composable
-fun MapScreen(repository: WildTrackRepository, onAnimal: (speciesKey: Long) -> Unit) {
-    val vm: MapViewModel = viewModel(key = "map", factory = viewModelFactory { initializer { MapViewModel(repository) } })
+fun MapScreen(
+    repository: WildTrackRepository,
+    onAnimal: (speciesKey: Long) -> Unit,
+    species: SpeciesFilter? = null,
+    onBack: (() -> Unit)? = null,
+) {
+    val vm: MapViewModel = viewModel(
+        key = species?.let { "map-${it.key}" } ?: "map",
+        factory = viewModelFactory { initializer { MapViewModel(repository, species) } },
+    )
     val focus = LocalFocusManager.current
+    val context = LocalContext.current
     var query by rememberSaveable { mutableStateOf("") }
+    // Phones: the place, radius and group chips fold away (as on the website), so the list has room
+    var filtersOpen by rememberSaveable { mutableStateOf(false) }
+
+    // "Near me": ask for the location permission once, then use the phone's position
+    val askLocation = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
+        if (granted.values.any { it }) currentLocation(context) { vm.useMyLocation(it?.latitude, it?.longitude) }
+        else vm.useMyLocation(null, null)
+    }
+    val nearMe = {
+        query = ""
+        if (hasLocationPermission(context)) currentLocation(context) { vm.useMyLocation(it?.latitude, it?.longitude) }
+        else askLocation.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION))
+    }
 
     Scaffold(
         containerColor = Color.Transparent,
-        topBar = { WildTrackTopBar(title = "Map") },
+        topBar = { WildTrackTopBar(title = if (onBack != null) vm.species?.name ?: "Map" else "Map", onBack = onBack) },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize().padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Spacer(Modifier.size(0.dp))
@@ -127,9 +161,16 @@ fun MapScreen(repository: WildTrackRepository, onAnimal: (speciesKey: Long) -> U
                             { Text(vm.placeError.orEmpty(), color = MaterialTheme.colorScheme.error) }
                         } else null,
                     )
+                    AnimatedVisibility(visible = filtersOpen) {
+                      Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    vm.species?.let { sp ->
+                        // One animal in all of South Korea; tapping the chip goes back to the normal map
+                        PillChip("Only: ${sp.name}  ✕", selected = true, onClick = vm::clearSpecies)
+                    }
                     ChipRow {
+                        PillChip("◎ Near me", selected = vm.species == null && vm.place.name == "Near me", onClick = nearMe)
                         QuickPlaces.all.forEach { p ->
-                            PillChip(p.name, selected = vm.place.name == p.name, onClick = { query = ""; vm.choosePlace(p) })
+                            PillChip(p.name, selected = vm.species == null && vm.place.name == p.name, onClick = { query = ""; vm.choosePlace(p) })
                         }
                     }
                     ChipRow {
@@ -142,6 +183,8 @@ fun MapScreen(repository: WildTrackRepository, onAnimal: (speciesKey: Long) -> U
                             PillChip("${g.emoji} ${g.label}", selected = g in vm.groups, onClick = { vm.toggleGroup(g) })
                         }
                     }
+                      }
+                    }
                 }
             }
 
@@ -149,7 +192,8 @@ fun MapScreen(repository: WildTrackRepository, onAnimal: (speciesKey: Long) -> U
             val data = (vm.result as? Load.Ready)?.data
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.85f))
-                    .border(1.dp, Line, RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 8.dp),
+                    .border(1.dp, Line, RoundedCornerShape(50)).clickable { filtersOpen = !filtersOpen }
+                    .padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (vm.result is Load.Loading) {
@@ -160,8 +204,13 @@ fun MapScreen(repository: WildTrackRepository, onAnimal: (speciesKey: Long) -> U
                     Text(
                         buildAnnotatedString {
                             withStyle(SpanStyle(color = Green, fontWeight = FontWeight.Bold)) { append("✓ Showing  ") }
-                            append("${vm.place.name} · ${vm.radiusKm} km · ")
-                            append(if (vm.groups.size == MapGroup.entries.size) "all animals" else vm.groups.joinToString(", ") { it.label.lowercase() })
+                            val sp = vm.species
+                            if (sp != null) {
+                                append("${sp.name} · all of South Korea")
+                            } else {
+                                append("${vm.place.name} · ${vm.radiusKm} km · ")
+                                append(if (vm.groups.size == MapGroup.entries.size) "all animals" else vm.groups.joinToString(", ") { it.label.lowercase() })
+                            }
                             if (data != null) {
                                 withStyle(SpanStyle(color = Green900, fontWeight = FontWeight.SemiBold)) {
                                     append("  ·  ${data.count} sightings · ${data.results.mapNotNull { it.speciesKey }.toSet().size} species")
@@ -169,8 +218,15 @@ fun MapScreen(repository: WildTrackRepository, onAnimal: (speciesKey: Long) -> U
                             }
                         },
                         style = MaterialTheme.typography.labelMedium, color = TextColor, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
                     )
                 }
+                if (vm.result is Load.Loading) Spacer(Modifier.weight(1f))
+                Text(
+                    if (filtersOpen) "Filters ▴" else "Filters ▾",
+                    style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = Color.White,
+                    modifier = Modifier.padding(start = 8.dp).clip(RoundedCornerShape(50)).background(Green).padding(horizontal = 10.dp, vertical = 5.dp),
+                )
             }
 
             // ---- Map, in a rounded card (clipToBounds: osmdroid draws outside its box otherwise) ----
@@ -181,8 +237,9 @@ fun MapScreen(repository: WildTrackRepository, onAnimal: (speciesKey: Long) -> U
                 OsmMap(
                     centerLat = vm.place.lat, centerLng = vm.place.lng, radiusKm = vm.radiusKm,
                     sightings = sightings, selected = vm.selected, onSelect = { vm.selected = it },
+                    wholeKorea = vm.species != null,
                 )
-                Legend(Modifier.align(Alignment.TopEnd).padding(8.dp))
+                Legend(Modifier.align(Alignment.BottomStart).padding(8.dp))
                 Text(
                     "© OpenStreetMap contributors · GBIF.org",
                     style = MaterialTheme.typography.labelSmall,
@@ -212,16 +269,20 @@ fun MapScreen(repository: WildTrackRepository, onAnimal: (speciesKey: Long) -> U
 @Composable
 private fun Legend(modifier: Modifier) {
     Column(
-        modifier.clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.9f)).border(1.dp, Line, RoundedCornerShape(12.dp))
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(3.dp),
+        modifier.clip(RoundedCornerShape(10.dp)).background(Color.White.copy(alpha = 0.88f)).border(1.dp, Line, RoundedCornerShape(10.dp))
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Text("Animal Groups", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = Green900)
-        MapGroup.entries.forEach { g ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(10.dp).clip(CircleShape).background(g.color))
-                Spacer(Modifier.width(6.dp))
-                Text(g.label, style = MaterialTheme.typography.labelSmall, color = TextColor)
+        // compact, in two columns (the website's phone layout)
+        MapGroup.entries.chunked(2).forEach { pair ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                pair.forEach { g ->
+                    Row(Modifier.width(82.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(8.dp).clip(CircleShape).background(g.color))
+                        Spacer(Modifier.width(4.dp))
+                        Text(g.label, style = MaterialTheme.typography.labelSmall, color = TextColor, maxLines = 1)
+                    }
+                }
             }
         }
     }
@@ -301,6 +362,7 @@ private fun SightingRow(s: Sighting, selected: Boolean, onClick: () -> Unit, onO
 private fun OsmMap(
     centerLat: Double, centerLng: Double, radiusKm: Int,
     sightings: List<Sighting>, selected: Sighting?, onSelect: (Sighting) -> Unit,
+    wholeKorea: Boolean = false,
 ) {
     val context = LocalContext.current
     val density = context.resources.displayMetrics.density
@@ -328,23 +390,35 @@ private fun OsmMap(
     }
 
     // Move to the place and fit the radius: about zoom 13 for 5 km, 9 for 100 km
-    LaunchedEffect(centerLat, centerLng, radiusKm) {
-        mapView.controller.setZoom(13.0 - ln(radiusKm / 5.0) / ln(2.0))
-        mapView.controller.setCenter(GeoPoint(centerLat, centerLng))
+    LaunchedEffect(centerLat, centerLng, radiusKm, wholeKorea) {
+        if (wholeKorea) {
+            mapView.controller.setZoom(6.6)
+            mapView.controller.setCenter(GeoPoint(36.3, 127.8))   // all of South Korea
+        } else {
+            mapView.controller.setZoom(13.0 - ln(radiusKm / 5.0) / ln(2.0))
+            mapView.controller.setCenter(GeoPoint(centerLat, centerLng))
+        }
+    }
+
+    // One animal in all of Korea: zoom to where it was seen
+    LaunchedEffect(sightings, wholeKorea) {
+        val points = sightings.mapNotNull { s -> if (s.lat != null && s.lng != null) GeoPoint(s.lat, s.lng) else null }
+        if (wholeKorea && points.size > 1) {
+            mapView.post { mapView.zoomToBoundingBox(BoundingBox.fromGeoPoints(points).increaseByScale(1.2f), false) }
+        }
     }
 
     // Redraw the circle and the pins when the results or the selection change
-    LaunchedEffect(sightings, selected, centerLat, centerLng, radiusKm) {
+    LaunchedEffect(sightings, selected, centerLat, centerLng, radiusKm, wholeKorea) {
         mapView.overlays.clear()
-        val circle = Polygon(mapView).apply {
+        if (!wholeKorea) mapView.overlays.add(Polygon(mapView).apply {
             points = Polygon.pointsAsCircle(GeoPoint(centerLat, centerLng), radiusKm * 1000.0)
             fillPaint.color = Color(0xFF1B6B45).copy(alpha = 0.06f).toArgb()
             outlinePaint.color = Color(0xFF1D7FE0).toArgb()
             outlinePaint.strokeWidth = 2f * density
             setOnClickListener { _, _, _ -> false }
             infoWindow = null
-        }
-        mapView.overlays.add(circle)
+        })
         // the selected pin is added last, so it is drawn on top
         sightings.filter { it.lat != null && it.lng != null }.sortedBy { it == selected }.forEach { s ->
             val isSelected = s == selected
@@ -370,4 +444,24 @@ private fun OsmMap(
     }
 
     AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize().clipToBounds())
+}
+
+private fun hasLocationPermission(context: Context): Boolean =
+    ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+        ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+/**
+ * The phone's position: the newest known one, or (Android 11+) a fresh one. Uses Android's own
+ * LocationManager, so no Google Play services are needed. Gives null when it is not known.
+ */
+@SuppressLint("MissingPermission")
+private fun currentLocation(context: Context, onResult: (Location?) -> Unit) {
+    if (!hasLocationPermission(context)) return onResult(null)
+    val lm = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+    val providers = lm.getProviders(true)
+    val last = providers.mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }.maxByOrNull { it.time }
+    val fresh = last != null && System.currentTimeMillis() - last.time < 10 * 60 * 1000
+    val provider = listOf(LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER).firstOrNull { it in providers }
+    if (fresh || provider == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return onResult(last)
+    lm.getCurrentLocation(provider, null, ContextCompat.getMainExecutor(context)) { loc -> onResult(loc ?: last) }
 }

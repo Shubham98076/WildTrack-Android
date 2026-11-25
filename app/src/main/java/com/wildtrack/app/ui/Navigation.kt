@@ -31,6 +31,7 @@ import com.wildtrack.app.ui.animal.AnimalScreen
 import com.wildtrack.app.ui.group.GroupScreen
 import com.wildtrack.app.ui.groups.GroupsScreen
 import com.wildtrack.app.ui.map.MapScreen
+import com.wildtrack.app.ui.map.SpeciesFilter
 
 /**
  * The screens of the app. Two tabs at the bottom (Encyclopedia and Map, like the website's two
@@ -102,6 +103,23 @@ fun WildTrackNavHost(repository: WildTrackRepository, animalIndex: AnimalIndex) 
                     speciesKey = entry.arguments?.getLong("key") ?: 0L,
                     records = entry.arguments?.getLong("records")?.takeIf { it >= 0 },
                     repository = repository,
+                    onBack = { nav.popBackStack() },
+                    onMap = { key, name -> nav.navigate("speciesmap/$key?name=${android.net.Uri.encode(name)}") },
+                )
+            }
+            // "See … on the map": the map with only this animal, in all of South Korea
+            composable(
+                "speciesmap/{key}?name={name}",
+                arguments = listOf(
+                    navArgument("key") { type = NavType.LongType },
+                    navArgument("name") { type = NavType.StringType; defaultValue = "" },
+                ),
+            ) { entry ->
+                val key = entry.arguments?.getLong("key") ?: 0L
+                MapScreen(
+                    repository = repository,
+                    onAnimal = { k -> if (k == key) nav.popBackStack() else nav.navigate("animal/$k") },
+                    species = SpeciesFilter(key, entry.arguments?.getString("name").orEmpty()),
                     onBack = { nav.popBackStack() },
                 )
             }
