@@ -30,7 +30,12 @@ interface WildTrackApi {
         @Query("limit") limit: Int,
         /** 1 = the animal in all of South Korea, whatever the place and radius (needs taxa) */
         @Query("korea") korea: Int? = null,
+        @Query("from") from: String? = null,
+        @Query("to") to: String? = null,
     ): SightingsResponse
+
+    @GET("places.php")
+    suspend fun places(@Query("q") q: String, @Query("lat") lat: Double? = null, @Query("lng") lng: Double? = null): PlacesResponse
 
     @GET("geocode.php")
     suspend fun geocode(@Query("q") query: String): GeoPlace

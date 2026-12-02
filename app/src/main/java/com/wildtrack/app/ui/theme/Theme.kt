@@ -43,13 +43,17 @@ private val LightColors = lightColorScheme(
 @Composable
 fun WildTrackTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = LightColors, typography = Typography) {
-        // The page background of the website: light grey-green with a soft green glow at the top
-        // left and a blue one at the top right (ios.css)
+        // The page background of the website on a phone (ios.css): a soft green glow at the top
+        // left, a blue one at the top right and a little sun at the bottom, on light grey-green
         Box(
-            Modifier.fillMaxSize().background(PageBg).drawBehind {
-                drawRect(Brush.radialGradient(listOf(Color(0x3834C759), Color.Transparent), center = Offset.Zero, radius = size.width * 1.1f))
-                drawRect(Brush.radialGradient(listOf(Color(0x385AC8FA), Color.Transparent), center = Offset(size.width, 0f), radius = size.width * 1.0f))
-            },
+            Modifier.fillMaxSize()
+                .background(Brush.verticalGradient(listOf(Color(0xFFEEF5F1), Color(0xFFF2F5F8))))
+                .drawBehind {
+                    val u = density
+                    drawRect(Brush.radialGradient(listOf(Color(0x3834C759), Color.Transparent), center = Offset.Zero, radius = 700f * u))
+                    drawRect(Brush.radialGradient(listOf(Color(0x385AC8FA), Color.Transparent), center = Offset(size.width, 0f), radius = 650f * u))
+                    drawRect(Brush.radialGradient(listOf(Color(0x29FFCC00), Color.Transparent), center = Offset(size.width * 0.6f, size.height * 1.1f), radius = 750f * u))
+                },
         ) { content() }
     }
 }

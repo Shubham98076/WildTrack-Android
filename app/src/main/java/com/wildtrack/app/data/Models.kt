@@ -86,15 +86,33 @@ data class Sighting(
     val taxonGroup: String? = null,
     val image: String? = null,
     val imageCredit: String? = null,
+    val imageLicense: String? = null,
+    val phylum: String? = null,
     val lat: Double? = null,
     val lng: Double? = null,
     val eventDate: String? = null,
     val locality: String? = null,
+    val country: String? = null,
+    /** when the record was last changed at its source */
+    val updated: String? = null,
 ) {
     val latin: String get() = species ?: scientificName.orEmpty()
     val displayName: String get() = commonName?.takeIf { it.isNotBlank() }?.let { Names.clean(it, latin) } ?: latin
     val group: MapGroup get() = MapGroup.of(taxonGroup)
 }
+
+/** places.php: place suggestions while typing (South Korea), at most 6 */
+@Serializable
+data class PlacesResponse(val places: List<PlaceHit> = emptyList())
+
+@Serializable
+data class PlaceHit(
+    val name: String,
+    val area: String = "",
+    val kind: String = "town",
+    val lat: Double,
+    val lng: Double,
+)
 
 /** geocode.php: a place in South Korea */
 @Serializable

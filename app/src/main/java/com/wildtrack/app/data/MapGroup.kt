@@ -27,16 +27,19 @@ enum class MapGroup(val label: String, val emoji: String, val color: Color, val 
     }
 }
 
-/** A place to search around */
-data class Place(val name: String, val lat: Double, val lng: Double)
+/** A place to search around; [label] is the text on its chip ("Jeju Island") */
+data class Place(val name: String, val lat: Double, val lng: Double, val label: String = name)
 
 /** The Quick Locations of the website, with the same coordinates (so the server cache is shared) */
 object QuickPlaces {
+    /** Ulsan, where the website starts */
+    val start get() = all.first { it.name == "Ulsan" }
+
     val all = listOf(
-        Place("Ulsan", 35.5391697, 129.3119136),
         Place("Busan", 35.1799528, 129.0752365),
         Place("Seoul", 37.5666791, 126.9782914),
-        Place("Jeju", 33.4887737, 126.4987083),
+        Place("Jeju", 33.4887737, 126.4987083, "Jeju Island"),
+        Place("Ulsan", 35.5391697, 129.3119136),
         Place("Hallasan", 33.361431, 126.529419),
         Place("Seoraksan", 38.1340905, 128.4172172),
         Place("Suncheon Bay", 34.9266193, 127.510122),

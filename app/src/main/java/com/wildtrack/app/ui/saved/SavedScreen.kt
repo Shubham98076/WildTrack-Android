@@ -34,6 +34,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import com.wildtrack.app.data.Favorites
 import com.wildtrack.app.data.SavedAnimal
 import com.wildtrack.app.ui.common.WildTrackTopBar
@@ -47,9 +50,10 @@ import com.wildtrack.app.ui.theme.Tint
 /** The animals saved with ♥, newest first. They open even without internet (saved copies). */
 @Composable
 fun SavedScreen(favorites: Favorites, onAnimal: (key: Long, records: Long?) -> Unit, onAbout: () -> Unit = {}) {
-    val items by favorites.items.collectAsState()
+    val vm: SavedViewModel = viewModel(factory = viewModelFactory { initializer { SavedViewModel(favorites) } })
+    val items by vm.items.collectAsState()
 
-    Scaffold(containerColor = Color.Transparent, topBar = { WildTrackTopBar(title = "Saved", onInfo = onAbout) }) { padding ->
+    Scaffold(containerColor = Color.Transparent, contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0)) { padding ->
         if (items.isEmpty()) {
             Column(
                 Modifier.padding(padding).fillMaxSize().padding(32.dp),
@@ -72,7 +76,7 @@ fun SavedScreen(favorites: Favorites, onAnimal: (key: Long, records: Long?) -> U
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     Text("${items.size} saved ${if (items.size == 1) "animal" else "animals"}", style = MaterialTheme.typography.labelLarge, color = Muted)
                 }
-                items(items, key = { it.key }) { a -> SavedCard(a, onOpen = { onAnimal(a.key, a.records) }, onRemove = { favorites.remove(a.key) }) }
+                items(items, key = { it.key }) { a -> SavedCard(a, onOpen = { onAnimal(a.key, a.records) }, onRemove = { vm.remove(a.key) }) }
             }
         }
     }

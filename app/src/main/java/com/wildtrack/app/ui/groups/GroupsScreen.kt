@@ -54,7 +54,9 @@ import com.wildtrack.app.ui.theme.Green100
 import com.wildtrack.app.ui.theme.Green900
 import com.wildtrack.app.ui.theme.Line
 import com.wildtrack.app.ui.theme.Muted
-import kotlinx.coroutines.delay
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 
 /** Encyclopedia start: "Search all animals of South Korea" and the group tree, as on the website */
 @Composable
@@ -64,18 +66,14 @@ fun GroupsScreen(
     onAnimal: (speciesKey: Long, records: Long) -> Unit,
     onAbout: () -> Unit = {},
 ) {
-    var query by rememberSaveable { mutableStateOf("") }
-    var results by remember { mutableStateOf<List<IndexAnimal>>(emptyList()) }
+    val vm: GroupsViewModel = viewModel(factory = viewModelFactory { initializer { GroupsViewModel(animalIndex) } })
+    val query = vm.query
+    val results = vm.results
     val focus = LocalFocusManager.current
-
-    LaunchedEffect(query) {
-        delay(150)   // search after a short pause in typing
-        results = animalIndex.search(query)
-    }
 
     Scaffold(
         containerColor = Color.Transparent,
-        topBar = { WildTrackTopBar(title = "Encyclopedia", onInfo = onAbout) },
+        contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0),
     ) { padding ->
         LazyColumn(
             contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = padding.calculateTopPadding() + 14.dp, bottom = padding.calculateBottomPadding() + 16.dp),
@@ -89,13 +87,13 @@ fun GroupsScreen(
                         Spacer(Modifier.padding(top = 8.dp))
                         OutlinedTextField(
                             value = query,
-                            onValueChange = { query = it },
+                            onValueChange = { vm.onQueryChange(it) },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
                             shape = RoundedCornerShape(50),
                             placeholder = { Text("magpie, water deer or 고라니", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             trailingIcon = {
-                                if (query.isNotEmpty()) TextButton(onClick = { query = "" }) { Text("✕", fontSize = 16.sp, color = Muted) }
+                                if (query.isNotEmpty()) TextButton(onClick = { vm.onQueryChange("") }) { Text("✕", fontSize = 16.sp, color = Muted) }
                             },
                             colors = OutlinedTextFieldDefaults.colors(
                                 unfocusedContainerColor = Color(0xFFEEF1F4),

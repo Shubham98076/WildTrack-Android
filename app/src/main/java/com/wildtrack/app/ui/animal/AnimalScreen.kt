@@ -90,9 +90,9 @@ fun AnimalScreen(
     onBack: () -> Unit,
     onMap: (speciesKey: Long, name: String) -> Unit,
 ) {
-    val vm: AnimalViewModel = viewModel(key = "animal-$speciesKey", factory = viewModelFactory { initializer { AnimalViewModel(speciesKey, repository) } })
+    val vm: AnimalViewModel = viewModel(key = "animal-$speciesKey", factory = viewModelFactory { initializer { AnimalViewModel(speciesKey, repository, favorites) } })
     val sp = (vm.species as? Load.Ready)?.data
-    val saved by favorites.items.collectAsState()
+    val saved by vm.saved.collectAsState()
     val isSaved = saved.any { it.key == speciesKey }
 
     Scaffold(
@@ -106,11 +106,7 @@ fun AnimalScreen(
             is Load.Ready -> AnimalContent(state.data, vm.photos, vm.extras, vm.facts?.iucn?.code, records, modifier,
                 onMap = { onMap(speciesKey, Names.display(state.data)) },
                 isSaved = isSaved,
-                onSave = {
-                    val s = state.data
-                    favorites.toggle(SavedAnimal(speciesKey, Names.display(s), s.species ?: s.scientificName.orEmpty(),
-                        vm.photos.firstOrNull()?.url ?: s.imageUrl, records))
-                })
+                onSave = { vm.toggleSaved(records) })
         }
     }
 }

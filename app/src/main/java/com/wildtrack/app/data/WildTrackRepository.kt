@@ -52,12 +52,18 @@ class WildTrackRepository(private val api: WildTrackApi, private val store: Loca
     suspend fun facts(key: Long): Facts = get("facts-$key.json", Facts.serializer()) { api.facts(key) }
 
     /** Records near a place (or one animal in all of Korea); taxa empty = all animals. Sample data is not kept. */
-    suspend fun sightings(lat: Double, lng: Double, radiusKm: Int, taxa: List<Long>, limit: Int, allKorea: Boolean = false): SightingsResponse {
-        val id = if (allKorea) "KR,${taxa.joinToString(",")},$limit" else "$lat,$lng,$radiusKm,${taxa.joinToString(",")},$limit"
+    suspend fun sightings(
+        lat: Double, lng: Double, radiusKm: Int, taxa: List<Long>, limit: Int,
+        allKorea: Boolean = false, from: String? = null, to: String? = null,
+    ): SightingsResponse {
+        val id = (if (allKorea) "KR,${taxa.joinToString(",")},$limit" else "$lat,$lng,$radiusKm,${taxa.joinToString(",")},$limit") + ",$from,$to"
         return get("sightings-${id.hashCode()}.json", SightingsResponse.serializer(), save = { !it.fallback }) {
-            api.sightings(lat, lng, radiusKm, taxa.joinToString(","), limit, if (allKorea) 1 else null)
+            api.sightings(lat, lng, radiusKm, taxa.joinToString(","), limit, if (allKorea) 1 else null, from, to)
         }.also { if (it.fallback) mutex.withLock { memory.remove("sightings-${id.hashCode()}.json") } }
     }
 
     suspend fun geocode(query: String): GeoPlace = api.geocode(query)
+
+    /** Place suggestions while typing (not saved: they are only useful online) */
+    suspend fun places(query: String, lat: Double?, lng: Double?): List<PlaceHit> = api.places(query, lat, lng).places
 }
